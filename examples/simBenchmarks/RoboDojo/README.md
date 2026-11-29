@@ -120,6 +120,28 @@ bash examples/simBenchmarks/RoboDojo/eval_files/start_eval.sh \
   <episode_count|native>
 ```
 
+### Evaluate with RoboScope Kit (optional)
+
+As an alternative to the XPolicyLab workflow above, you can evaluate RoboDojo checkpoints through [RoboScope Kit](../../../deployment/roboscope/README.md) (requires Python 3.11+) using training-time `q99` state/action normalization (`PolicyNormProcessor.apply_state` / `unapply_actions`), 3-camera `224x224` `INTER_AREA` preprocessing, and `execute_horizon=16`:
+
+```bash
+# 1. Install roboscope-kit in a Python 3.11+ StarVLA environment
+pip install --pre -e ".[roboscope]"
+
+# 2. Build the pinned RoboDojo simulator runtime once
+OMNI_KIT_ACCEPT_EULA=YES \
+  bash /path/to/RoboScope-Kit/benchmarks/robodojo/build-runtime.sh /sim/robodojo
+
+# 3. Evaluate a released HF checkpoint (oft | groot | pi_v3 | vlact) or local run dir (CKPT=...)
+OMNI_KIT_ACCEPT_EULA=YES \
+BENCHMARK_MANIFEST=/sim/robodojo/benchmark-manifest.json \
+OUTPUT_DIR=/runs/starvla-robodojo-oft \
+VARIANT=oft QUICK_TEST=1 \
+  bash examples/simBenchmarks/RoboDojo/eval_files/run_roboscope_eval.sh
+```
+
+Remove `QUICK_TEST=1` (and optionally set `EPISODES`, `CONCURRENCY`, `REPLICAS`) for full `arx_x5` / `arx_x5_randomized` evaluation.
+
 ## Released checkpoint results
 
 The tables below reproduce the results published in the three Hugging Face

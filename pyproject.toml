@@ -41,6 +41,10 @@ sagemaker = [
     "boto3",
     "sagemaker"
 ]
+roboscope = [
+    # Optional RoboScope Kit backend (requires Python >= 3.11; currently 0.8.0b* beta on PyPI).
+    "roboscope-kit>=0.8.0b97",
+]
 
 
 [tool.setuptools.packages.find]

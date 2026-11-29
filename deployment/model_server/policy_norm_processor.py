@@ -354,6 +354,81 @@ class PolicyNormProcessor:
     def transform(self) -> ComposedModalityTransform:
         return self._transform
 
+    @property
+    def data_config(self) -> Any:
+        return self._data_config
+
+    # ------------------------------------------------------------------
+    # Forward path (env state → normalized/transformed model state)
+    # ------------------------------------------------------------------
+    def apply_state(self, raw_state: np.ndarray) -> np.ndarray:
+        """Apply the training-time state transform pipeline to raw env state.
+
+        Args:
+            raw_state: shape ``(D,)`` or ``(T, D)`` where
+                ``D == sum(state_key_dims.values())`` ordered by :attr:`state_keys`.
+
+        Returns:
+            ``(T, D_out)`` float32 transformed state ready for ``framework.predict_action``.
+        """
+        if not self._state_keys:
+            raise ValueError("apply_state called, but this DataConfig declares no state_keys.")
+
+        raw_state = np.asarray(raw_state, dtype=np.float32)
+        if raw_state.ndim == 1:
+            raw_state = raw_state[np.newaxis, :]
+        if raw_state.ndim != 2:
+            raise ValueError(f"Expected raw_state shape (D,) or (T, D); got {raw_state.shape}")
+
+        expected_dim = sum(self._state_key_dims.get(full_key, 1) for full_key in self._state_keys)
+        if raw_state.shape[-1] != expected_dim:
+            raise ValueError(
+                f"Sum of per-key state dims ({expected_dim}) != raw_state dim "
+                f"({raw_state.shape[-1]}). "
+                f"state_keys={self._state_keys}, "
+                f"state_key_dims={self._state_key_dims}"
+            )
+
+        data: Dict[str, Any] = {}
+        cursor = 0
+        for full_key in self._state_keys:
+            dim_k = self._state_key_dims.get(full_key, 1)
+            slice_ = raw_state[:, cursor : cursor + dim_k]
+            data[full_key] = np.ascontiguousarray(slice_, dtype=np.float32)
+            cursor += dim_k
+
+        out: Dict[str, Any] = data
+        if isinstance(self._transform, ComposedModalityTransform):
+            for transform in self._transform.transforms:
+                apply_to = getattr(transform, "apply_to", None)
+                if apply_to and not any(key in out for key in apply_to):
+                    continue
+                out = transform(out)
+        else:
+            out = self._transform.apply(data)
+
+        if "state" in out:
+            val = out["state"]
+            if isinstance(val, torch.Tensor):
+                val = val.detach().cpu().numpy()
+            result = np.asarray(val, dtype=np.float32)
+        else:
+            parts: List[np.ndarray] = []
+            for full_key in self._state_keys:
+                if full_key not in out:
+                    raise RuntimeError(
+                        f"State transform removed configured key {full_key!r}; remaining keys: {sorted(out)}"
+                    )
+                val = out[full_key]
+                if isinstance(val, torch.Tensor):
+                    val = val.detach().cpu().numpy()
+                parts.append(np.asarray(val, dtype=np.float32))
+            result = np.concatenate(parts, axis=-1)
+
+        if result.ndim == 1:
+            result = result[np.newaxis, :]
+        return np.ascontiguousarray(result, dtype=np.float32)
+
     # ------------------------------------------------------------------
     # Inverse path (model output → env action)
     # ------------------------------------------------------------------

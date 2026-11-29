@@ -137,5 +137,22 @@ Additionally, you need to modify the following paths in `eval_calvin.py`:
 
 For convenience, we provide a reference evaluation sequence file at `examples/simBenchmarks/calvin/eval_files/eval_sequences.json`, which can be used directly.
 
+---
+
+### Evaluate with RoboScope Kit (optional)
+
+As an alternative to the two-terminal WebSocket workflow above, you can evaluate CALVIN checkpoints through [RoboScope Kit](../../../deployment/roboscope/README.md) (requires Python 3.11+):
+
+```bash
+pip install --pre -e ".[roboscope]"
+
+BENCHMARK_MANIFEST=/sim/calvin/benchmark-manifest.json \
+OUTPUT_DIR=/runs/starvla-calvin \
+SUITE=task_D_D QUICK_TEST=1 \
+  bash examples/simBenchmarks/calvin/eval_files/run_roboscope_eval.sh
+```
+
+Remove `QUICK_TEST=1` (and set `CKPT=/path/to/run_dir`, `CONCURRENCY`, `REPLICAS` as needed) for full evaluation. See [`deployment/roboscope/README.md`](../../../deployment/roboscope/README.md) for setup details and reference numbers.
+
 
 

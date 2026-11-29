@@ -473,6 +473,21 @@ Example:
 bash eval.sh adjust_bottle demo_clean my_eval 0 0 /path/to/checkpoint.pt 5694
 ```
 
+### Evaluate with RoboScope Kit (optional)
+
+As an alternative to the WebSocket launcher above, you can evaluate RoboTwin 2.0 checkpoints through [RoboScope Kit](../../../deployment/roboscope/README.md) (requires Python 3.11+):
+
+```bash
+pip install --pre -e ".[roboscope]"
+
+BENCHMARK_MANIFEST=/sim/robotwin/benchmark-manifest.json \
+OUTPUT_DIR=/runs/starvla-robotwin-clean \
+SUITE=demo_clean QUICK_TEST=1 \
+  bash examples/simBenchmarks/Robotwin/eval_files/run_roboscope_eval.sh
+```
+
+Remove `QUICK_TEST=1` (and set `CKPT=/path/to/run_dir`, `CONCURRENCY`, `REPLICAS` as needed) for full evaluation. See [`deployment/roboscope/README.md`](../../../deployment/roboscope/README.md) for measured throughput and parity results.
+
 ### RoboTwin 2.0 task list
 
 All tasks in RoboTwin 2.0 include:

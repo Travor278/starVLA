@@ -110,6 +110,21 @@ Finally, each result will also save a video for visualization, as shown below:
 
 ![Example](example.gif)
 
+### Evaluate with RoboScope Kit (optional)
+
+As an alternative to the two-terminal WebSocket workflow above, you can evaluate LIBERO checkpoints through [RoboScope Kit](../../../deployment/roboscope/README.md) (requires Python 3.11+):
+
+```bash
+pip install --pre -e ".[roboscope]"
+
+BENCHMARK_MANIFEST=/sim/libero/benchmark-manifest.json \
+OUTPUT_DIR=/runs/starvla-libero-10 \
+SUITE=libero_10 QUICK_TEST=1 \
+  bash examples/simBenchmarks/LIBERO/eval_files/run_roboscope_eval.sh
+```
+
+Remove `QUICK_TEST=1` (and set `CKPT=/path/to/run_dir`, `CONCURRENCY`, `REPLICAS`, `CUDA_MPS=1` as needed) for full evaluation. See [`deployment/roboscope/README.md`](../../../deployment/roboscope/README.md) for measured throughput and parity results.
+
 ---
 
 
